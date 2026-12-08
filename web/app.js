@@ -1,6 +1,6 @@
 import { baseName, connectPath, download, engine, getTheme, isMap, isReplay,
-  lookupMap, nativeServer, openEntry, openMap, pngURL, readInstallation, saveEntry,
-  storedFolder, writableFolder } from "./io.js";
+  lookupMap, nativeServer, openEntry, openMap, pngURL, readDroppedInstallation,
+  readInstallation, readTerrainArchive, saveEntry, storedFolder, writableFolder } from "./io.js";
 import { Library, SavedLevelsMenu } from "./library.js";
 import { ColorLayer, PalettePicker, sourceColors } from "./palette.js";
 import { Terrain, cap, complexitySeed, nextSeed, randomSeed, textSeed } from "./terrain.js";
@@ -62,6 +62,8 @@ const pngLocked = ["bridges", "objects", "complexity"];
 
 function showInstallation() {
   savedMenu.close();
+  const style = level && !level.embeddedTheme ? currentStyle(level) : "Cheese";
+  $("pick-terrain").textContent = `Choose ${style} Level.dir`;
   $("installation-dialog").showModal();
 }
 
@@ -92,6 +94,11 @@ function styleSettings(index, legacy = false) {
 function currentStyle(item) {
   if (item.embeddedTheme) return "Replay terrain";
   return themes[stockStyle(item.info)] || `Terrain ${item.info.soil_texture_index}`;
+}
+
+function hasColourSource(item) {
+  return Boolean(item.embeddedTheme || (installation && (!installation.themeOnly ||
+    installation.themes.has(currentStyle(item).toLowerCase()))));
 }
 
 function themeFor(name) {
@@ -138,7 +145,7 @@ function mappedLevel(item) {
 }
 
 async function renderOptions(item) {
-  if (item.kind === "png" || !installation) return {};
+  if (item.kind === "png" || !hasColourSource(item)) return {};
   if (item.embeddedTheme) return { embeddedTheme: item.embeddedTheme };
   const theme = await themeFor(currentStyle(item));
   if (!theme) throw new Error(`The installation has no Level.dir for ${currentStyle(item)}.`);
@@ -253,7 +260,7 @@ function updatePreview() {
     showCanvas();
     $("map-mode").textContent = "PNG · Colour preview";
     if (!canSetHoles(current) || !current.holes || shownPlacement?.item === current) return;
-  } else if (!preview.checked || !installation) {
+  } else if (!preview.checked || !hasColourSource(current)) {
     showCanvas();
     $("map-mode").textContent = preview.checked ? "Silhouette preview" : "Draw mode";
     return;
@@ -418,7 +425,7 @@ function replaceLevel(next, { history = true, name, changed = true } = {}) {
   $("map-message").hidden = true;
   displayTerrainSettings();
   updateStyle();
-  if (terrainChanged && level.kind !== "png" && preview.checked && installation) showCanvas();
+  if (terrainChanged && level.kind !== "png" && preview.checked && hasColourSource(level)) showCanvas();
   updatePreview();
 }
 
@@ -636,9 +643,10 @@ async function attach(connected) {
   for (const url of swatchCache.values()) URL.revokeObjectURL(url);
   swatchCache.clear();
   $("name-menu").title = `Browse saved maps in ${connected.root.name}. Right-click to change the game folder.`;
-  status("");
+  status(connected.readOnly ? "Local files connected. Save downloads the map." : "");
   if ($("installation-dialog").open) $("installation-dialog").close();
-  if (connected.root.handle) storedFolder(connected.root.handle).catch(() => {});
+  if (connected.readOnly) storedFolder(null).catch(() => {});
+  else if (connected.root.handle) storedFolder(connected.root.handle).catch(() => {});
   if (connected.path) localStorage.setItem("openworms-installation-path", connected.path);
   localStorage.setItem("openworms-folder-choice", "connected");
   await library.attach(connected);
@@ -661,16 +669,7 @@ function disconnect() {
   library.attach(null);
   updateStyle();
   updatePreview();
-  status("Generated terrain uses silhouettes. ", true);
-  const connect = document.createElement("a");
-  connect.className = "remote-link";
-  connect.href = "#installation-dialog";
-  connect.textContent = "Connect game folder";
-  connect.onclick = event => {
-    event.preventDefault();
-    showInstallation();
-  };
-  $("status").append(connect);
+  status("Local files are disconnected.");
 }
 
 let folderServer;
@@ -707,8 +706,7 @@ async function chooseFolder() {
   } catch (error) {
     if (error.name === "AbortError") return;
     if (error.name === "SecurityError") {
-      $("local-editor-help").hidden = false;
-      folderError("The browser blocked direct folder access. Use the local editor to connect by path.");
+      folderError("Direct folder access was blocked. Drop the game folder here or choose a Level.dir file.");
     } else folderError(error.message);
   }
 }
@@ -721,6 +719,8 @@ async function startInstallation() {
     $("folder-path-row").hidden = false;
     $("folder-path").value = previousPath || folderServer.installationPath || "";
     $("pick-install").textContent = "Connect";
+    $("web-folder-options").hidden = true;
+    $("pick-terrain").hidden = true;
     $("folder-description").textContent = "Enter the installation path. The local editor reads game files as you open them.";
     if (choice === "connected" && previousPath) {
       try {
@@ -732,8 +732,6 @@ async function startInstallation() {
     }
   } else if (typeof window.showDirectoryPicker !== "function") {
     $("pick-install").hidden = true;
-    $("local-editor-help").hidden = false;
-    $("folder-description").textContent = "This browser does not support direct folder access here. Use the local editor or open this site in desktop Chrome or Edge.";
   }
   if (choice === "silhouette") {
     disconnect();
@@ -750,7 +748,7 @@ async function startInstallation() {
       // A folder may have moved or the browser may have revoked permission.
     }
   }
-  if (!$("installation-dialog").open) $("installation-dialog").showModal();
+  if (!$("installation-dialog").open) showInstallation();
 }
 
 function copyForEdit() {
@@ -903,9 +901,10 @@ async function save(suffix) {
   const folder = library.folder("saved");
   const destination = library.folderPath("saved");
   try {
-    if (installation && !folder) throw new Error("The connected installation has no SavedLevels folder.");
+    const directSave = installation && !installation.readOnly;
+    if (directSave && !folder) throw new Error("The connected installation has no SavedLevels folder.");
     const writable = await writableFolder(folder);
-    if (folder && !writable) throw new Error(`Allow write access to ${destination} to save the map.`);
+    if (directSave && folder && !writable) throw new Error(`Allow write access to ${destination} to save the map.`);
     status(writable ? `Saving map to ${destination}…` : "Preparing map download…");
     let options = {};
     if (suffix === ".png") {
@@ -1060,6 +1059,22 @@ $("installation-dialog").addEventListener("cancel", event => {
   if (!installation) { event.preventDefault(); disconnect(); }
 });
 $("pick-install").onclick = chooseFolder;
+$("connect-files").onclick = showInstallation;
+$("pick-terrain").onclick = () => $("terrain-file").click();
+$("terrain-file").onchange = async event => {
+  const [file] = event.target.files;
+  event.target.value = "";
+  if (!file) return;
+  const style = level && !level.embeddedTheme ? currentStyle(level) : "Cheese";
+  try {
+    const archive = await readTerrainArchive(file);
+    await engine({ action: "swatch", theme: archive });
+    await attach({ root: { name: style }, readOnly: true, themeOnly: true,
+      themes: new Map([[style.toLowerCase(), { archive }]]) });
+  } catch (error) {
+    folderError(error.message);
+  }
+};
 $("skip-install").onclick = disconnect;
 $("folder-path").onkeydown = event => {
   if (event.key === "Enter" && !$("pick-install").disabled) chooseFolder();
@@ -1092,11 +1107,25 @@ $("exit").onclick = () => {
 document.addEventListener("dragover", event => {
   if (event.dataTransfer.types.includes("Files")) event.preventDefault();
 });
-document.addEventListener("drop", event => {
+document.addEventListener("drop", async event => {
+  if (!event.dataTransfer.types.includes("Files")) return;
+  event.preventDefault();
+  const entries = Array.from(event.dataTransfer.items, item => item.getAsEntry?.() ?? item.webkitGetAsEntry?.());
+  const folder = entries.find(entry => entry?.isDirectory);
+  if (folder) {
+    try {
+      if (!$("installation-dialog").open) showInstallation();
+      $("folder-error").hidden = true;
+      await attach(await readDroppedInstallation(folder));
+    } catch (error) {
+      folderError(error.message);
+    }
+    return;
+  }
   const [file] = event.dataTransfer.files;
   if (!file) return;
-  event.preventDefault();
-  if (!$("installation-dialog").open) loadFile(file);
+  if ($("installation-dialog").open) $("installation-dialog").close();
+  loadFile(file);
 });
 document.addEventListener("keydown", event => {
   if (document.querySelector("dialog[open]")) return;

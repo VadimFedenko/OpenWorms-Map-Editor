@@ -96,6 +96,35 @@ export async function openMap(file, thumb = false) {
   return engine({ action: "open", file: await fileData(file, thumb), suffix: suffixOf(file.name), thumb });
 }
 
+function droppedHandle(entry) {
+  const { name } = entry;
+  if (entry.isFile) {
+    return { name, kind: "file", getFile: () => new Promise((resolve, reject) => entry.file(resolve, reject)) };
+  }
+  const childHandle = (method, childName) => new Promise((resolve, reject) => {
+    entry[method](childName, {}, child => resolve(droppedHandle(child)), reject);
+  });
+  return {
+    name,
+    kind: "directory",
+    getDirectoryHandle: childName => childHandle("getDirectory", childName),
+    getFileHandle: childName => childHandle("getFile", childName),
+    async *values() {
+      const reader = entry.createReader();
+      while (true) {
+        const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+        if (!batch.length) return;
+        for (const child of batch) yield droppedHandle(child);
+      }
+    },
+  };
+}
+
+export async function readDroppedInstallation(entry) {
+  const handle = droppedHandle(entry);
+  return { ...await readInstallation({ name: handle.name, kind: "directory", handle }), readOnly: true };
+}
+
 async function children(directory) {
   if (!directory) return [];
   const result = [];
@@ -115,7 +144,12 @@ export async function child(directory, name, kind) {
     if (!["TypeError", "NotFoundError", "TypeMismatchError"].includes(error.name)) throw error;
   }
   const key = name.toLowerCase();
-  return (await children(directory)).find(entry => entry.kind === kind && entry.name.toLowerCase() === key) || null;
+  for await (const handle of directory.handle.values()) {
+    if (handle.kind === kind && handle.name.toLowerCase() === key) {
+      return { name: handle.name, kind, handle };
+    }
+  }
+  return null;
 }
 
 function localAction(action, folder, extra = {}) {
@@ -135,7 +169,7 @@ export async function connectPath(path) {
 }
 
 export async function readInstallation(root) {
-  const data = await child(root, "Data", "directory");
+  const data = await child(root, "DATA", "directory");
   const users = await child(root, "User", "directory");
   const themes = await child(data, "Level", "directory");
   if (!themes || !users) throw new Error("Choose the installation containing both DATA/Level and User.");
@@ -201,7 +235,7 @@ export async function openEntry(folder, entry, thumb = false) {
 }
 
 export const writableFolder = folder => folder?.local ? true :
-  folder?.handle ? folder.handle.requestPermission({ mode: "readwrite" })
+  folder?.handle?.requestPermission ? folder.handle.requestPermission({ mode: "readwrite" })
     .then(result => result === "granted").catch(() => false) : false;
 
 export async function saveEntry(folder, name, data, replace = false) {
@@ -227,9 +261,13 @@ export async function saveEntry(folder, name, data, replace = false) {
 export async function getTheme(installation, name) {
   if (installation?.token) return engine({ action: "local_theme", token: installation.token, name });
   const folder = installation?.themes.get(name.toLowerCase());
+  if (folder?.archive) return folder.archive;
   const archive = await child(folder, "Level.dir", "file");
   if (!archive) return null;
-  const file = await archive.handle.getFile();
+  return readTerrainArchive(await archive.handle.getFile());
+}
+
+export async function readTerrainArchive(file) {
   if (file.size > DIR_LIMIT) throw new Error("The terrain archive exceeds 16 MB.");
   return encode(new Uint8Array(await file.arrayBuffer()));
 }

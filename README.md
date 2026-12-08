@@ -2,6 +2,12 @@
 
 A browser-based Worms Armageddon map editor and a terminal converter. The browser and the CLI run the same Python terrain engine, adapted from the neighboring RopeReplay project. The editor uses the eight classic generators and reads the original textures from an installation you select.
 
+## Use in your browser
+
+Open [OpenWorms Map Editor](https://vadimfedenko.github.io/OpenWorms-Map-Editor/). In **Local files**, drop your Worms Armageddon folder to browse SavedLevels and Games and load its terrain textures. The editor reads each library folder as you open it. You can also use **Load** to choose individual maps or replays and **Choose Level.dir** to load textures for the current terrain style from that style's subfolder in `DATA/Level`.
+
+With direct folder access, **Choose folder** lets the editor request write access to SavedLevels on save. With dropped folders and individual files, **Save** downloads the map. To choose SavedLevels yourself, use your browser's download location prompt. The selected files stay on your device.
+
 ## Run locally
 
 From the project directory, with Python 3.10 or later:
@@ -15,8 +21,6 @@ Open [the local editor](http://127.0.0.1:8765/). On Windows, **Start Map Editor.
 
 Enter the path to the folder containing `DATA/Level` and `User`, then click **Connect**. The local editor suggests the parent folder when installed inside Worms Armageddon. It lists only the library folder you open, loads a page at a time, and reads map files and theme archives on demand.
 Right-click the map name dropdown or press Ctrl+Shift+O to change the game folder.
-
-On the hosted editor, desktop Chrome and Edge can connect through the direct folder picker. The editor browses the selected library folders on demand and asks for write access to SavedLevels when you save. In Brave or another browser without direct folder access, use **Start Map Editor.cmd** to open the local editor and connect by path. **Continue without a folder** enables silhouette previews, individual file imports and map downloads. Existing colour PNGs retain their embedded pixels.
 
 ## Edit maps
 
