@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050c17">
+  <title>OpenWorms Map Editor</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="starfield" aria-hidden="true">
+    <span style="--x:4%;--y:8%;--time:27s;--delay:-6s;--tint:#a0d4ff;--trail:42px"></span>
+    <span style="--x:16%;--y:34%;--time:31s;--delay:-19s;--tint:#ffe2a0;--trail:48px"></span>
+    <span style="--x:25%;--y:74%;--time:29s;--delay:-11s;--tint:#b8ddff;--trail:44px"></span>
+    <span style="--x:36%;--y:18%;--time:34s;--delay:-25s;--tint:#ffe2a0;--trail:50px"></span>
+    <span style="--x:45%;--y:53%;--time:28s;--delay:-3s;--tint:#a0d4ff;--trail:43px"></span>
+    <span style="--x:55%;--y:88%;--time:32s;--delay:-22s;--tint:#ffe2a0;--trail:48px"></span>
+    <span style="--x:64%;--y:9%;--time:30s;--delay:-14s;--tint:#c7e6ff;--trail:46px"></span>
+    <span style="--x:72%;--y:42%;--time:35s;--delay:-29s;--tint:#ffe2a0;--trail:52px"></span>
+    <span style="--x:83%;--y:70%;--time:27s;--delay:-8s;--tint:#a0d4ff;--trail:42px"></span>
+    <span style="--x:94%;--y:24%;--time:33s;--delay:-17s;--tint:#d4eaff;--trail:48px"></span>
+    <span style="--x:10%;--y:91%;--time:36s;--delay:-31s;--tint:#ffe2a0;--trail:52px"></span>
+    <span style="--x:31%;--y:43%;--time:29s;--delay:-7s;--tint:#c7e6ff;--trail:44px"></span>
+    <span style="--x:51%;--y:4%;--time:34s;--delay:-20s;--tint:#ffe2a0;--trail:50px"></span>
+    <span style="--x:77%;--y:95%;--time:31s;--delay:-12s;--tint:#a0d4ff;--trail:46px"></span>
+    <span style="--x:89%;--y:55%;--time:37s;--delay:-27s;--tint:#ffe2a0;--trail:54px"></span>
+  </div>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 10V4m0 6h6M4 10l3-3a7 7 0 1 1 3 12"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M20 10V4m0 6h-6m6 0-3-3a7 7 0 1 0-3 12"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><path d="M13 14 21 5a2 2 0 0 0-3-3l-9 8m4 4c0 3-2 5-6 5H3c2-1 2-2 2-4a4 4 0 0 1 8-1Z"/><path d="m9 10 5 5"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m4 13 9-9a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3l-8 9H8l-4-4a2 2 0 0 1 0-3Zm4-4 8 8m-4 3h9"/></symbol>
+    <symbol id="i-fill" viewBox="0 0 24 24"><path d="M3 8c0-2 4-4 8-4s8 2 8 4-4 4-8 4-8-2-8-4Zm0 0 2 11c0 2 12 2 12 0l2-11M9 12v4m12-5c0 2 2 3 2 4a2 2 0 0 1-4 0c0-1 2-2 2-4Z"/></symbol>
+    <symbol id="i-invert" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18Z" fill="currentColor"/><circle cx="12" cy="12" r="9"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M13 3H5v18h14V9Zm0 0v6h6M8 14h8m-8 3h6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10H3Z"/></symbol>
+    <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m6 18 12-12"/></symbol>
+    <symbol id="i-top" viewBox="0 0 24 24"><path d="M4 7h16"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/></symbol>
+    <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13Z"/><path d="M8 15a4 4 0 0 1 1-2"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-die" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10"/><path d="M12 7h.01M7 13h.01m2 3h.01m7 0h.01m2-4h.01" stroke-width="2.8"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M11 5V3h10v18H11v-2m4-7H3m8-4 4 4-4 4"/></symbol>
+    <symbol id="i-mountain" viewBox="0 0 24 24"><path d="m2 18 5-9 4 5 5-9 6 13ZM9 11l2 3m3-5 2 2 2-2"/></symbol>
+  </svg>
+  <main class="editor">
+
+    <section class="library frame" aria-label="Map library">
+      <nav class="tabs" aria-label="Map sources">
+        <button type="button" data-tab="templates" class="active" aria-pressed="true">Templates</button>
+        <button type="button" data-tab="saved" aria-pressed="false" disabled>SavedLevels</button>
+        <button type="button" data-tab="games" aria-pressed="false" disabled>Games</button>
+        <button type="button" data-tab="wmdb" aria-pressed="false">WMDB</button>
+        <button type="button" data-tab="tus" aria-pressed="false">TUS</button>
+      </nav>
+      <div class="library-row">
+        <div id="library-leading" class="library-leading" hidden>
+          <button id="library-up" type="button" class="quiet icon-button" aria-label="Parent folder" title="Go to parent folder" hidden><svg><use href="#i-up"/></svg></button>
+          <button id="library-prev" type="button" class="quiet icon-button" aria-label="Previous maps"><svg><use href="#i-left"/></svg></button>
+        </div>
+        <div class="cards-window"><div id="cards" class="cards" aria-label="Available maps"></div></div>
+        <button id="library-next" type="button" class="quiet icon-button" aria-label="Next maps" hidden><svg><use href="#i-right"/></svg></button>
+        <button id="generate" class="primary generate" type="button" title="Generate eight new templates. Shift-click to use the map name as a seed.">
+          Generate <svg><use href="#i-die"/></svg>
+        </button>
+        <div id="catalog-actions" class="catalog-actions" hidden></div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <aside class="tools-column" aria-label="Terrain editing">
+        <section class="tools frame" aria-label="Map tools">
+          <button type="button" id="undo" class="tool" title="Undo (Ctrl+Z)" disabled><svg><use href="#i-undo"/></svg><span>Undo</span></button>
+          <button type="button" id="redo" class="tool" title="Redo (Ctrl+Shift+Z)" disabled><svg><use href="#i-redo"/></svg><span>Redo</span></button>
+          <button type="button" class="tool active" data-tool="brush" aria-pressed="true" title="Brush (B)"><svg><use href="#i-brush"/></svg><span>Brush</span></button>
+          <button type="button" class="tool" data-tool="erase" aria-pressed="false" title="Eraser (E)"><svg><use href="#i-eraser"/></svg><span>Erase</span></button>
+          <button type="button" class="tool" data-tool="fill" aria-pressed="false" title="Flood fill (F)"><svg><use href="#i-fill"/></svg><span>Fill</span></button>
+          <button type="button" class="tool" id="invert" title="Invert terrain"><svg><use href="#i-invert"/></svg><span>Invert</span></button>
+          <div class="brush-setting">
+            <label for="brush-size">Brush size</label><output id="brush-size-value">32 px</output>
+            <input id="brush-size" type="range" min="1" max="192" value="32" aria-label="Brush size">
+          </div>
+        </section>
+        <section id="style-panel" class="style-panel frame" aria-label="Terrain style">
+          <span class="panel-tag">Style</span>
+          <button id="theme-prev" type="button" class="quiet icon-button" aria-label="Previous style"><svg><use href="#i-left"/></svg></button>
+          <button id="theme" type="button" class="swatch" title="Click to cycle styles. Ctrl-click to toggle legacy thinning.">
+            <span id="theme-art" class="theme-art"></span><span id="theme-name">Cheese</span>
+          </button>
+          <button id="theme-next" type="button" class="quiet icon-button" aria-label="Next style"><svg><use href="#i-right"/></svg></button>
+        </section>
+        <section id="palette-panel" class="style-panel palette-panel frame" aria-labelledby="palette-tag" hidden>
+          <span id="palette-tag" class="panel-tag">Color Palette</span>
+          <div id="palette-scroll" class="palette-scroll" tabindex="0" aria-label="Scroll map colors">
+            <div id="palette-space" class="palette-space"><div id="palette-swatches" class="palette-swatches"></div></div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="stage frame" aria-label="Map canvas">
+        <div class="map-area" id="map-area">
+          <div class="map-screen" id="map-screen">
+            <div id="water-back" class="water-basin" aria-hidden="true" hidden><div class="water-layer"></div></div>
+            <canvas id="canvas" width="1920" height="696" tabindex="0" aria-label="Terrain editing canvas"></canvas>
+            <div id="water-front" class="water-basin water-basin-front" aria-hidden="true" hidden><div class="water-layer"></div></div>
+          </div>
+          <p id="map-message" class="map-message">Generating terrain…</p>
+        </div>
+        <div class="stage-toolbar">
+          <div class="borders" role="group" aria-label="Indestructible border">
+            <button type="button" data-border="none" class="active" aria-pressed="true" aria-label="No border" title="No border"><svg aria-hidden="true"><use href="#i-none"/></svg></button>
+            <button type="button" data-border="top" aria-pressed="false" aria-label="Top-only border" title="Top-only border"><svg aria-hidden="true"><use href="#i-top"/></svg></button>
+            <button type="button" data-border="full" aria-pressed="false" aria-label="Full border" title="Full border"><svg aria-hidden="true"><use href="#i-full"/></svg></button>
+          </div>
+          <label id="preview-control" class="preview-switch" title="Toggle terrain preview. Right-click to export the colour PNG.">
+            Preview <input id="preview-toggle" type="checkbox" role="switch" checked><span class="switch-track"></span>
+          </label>
+          <button id="convert-to-bit" type="button" class="quiet" title="Convert the current PNG terrain silhouette to a classic BIT map" hidden>Convert to .bit</button>
+        </div>
+        <div class="water-control">
+          <label for="water-level">Water level</label>
+          <input id="water-level" type="range" min="0" max="100" value="0" aria-label="Water level" title="Initial water level. Right-click to set water drops.">
+          <output id="water-value">0%</output>
+          <button id="drops" type="button" class="drops" aria-pressed="false" title="Toggle water drops and enable a full border"><svg><use href="#i-water"/></svg><span>Drops</span></button>
+        </div>
+        <div class="stage-footer">
+          <span id="map-mode">Island</span>
+          <span id="coordinates">1920 × 696</span>
+        </div>
+      </section>
+
+      <aside id="map-settings" class="parameters" aria-label="Map settings">
+        <div class="setting">
+          <div><label for="bridges">Bridges</label><output id="bridges-value">4</output></div>
+          <input type="range" id="bridges" min="0" max="100" step="1" value="40">
+        </div>
+        <div class="setting">
+          <div><label for="objects">Objects</label><output id="objects-value">5</output></div>
+          <input type="range" id="objects" min="0" max="100" step="1" value="50">
+        </div>
+        <div class="setting">
+          <div><label for="complexity">Complexity</label><output id="complexity-value">50</output></div>
+          <input type="range" id="complexity" min="0" max="100" value="50">
+        </div>
+        <div class="setting">
+          <div><span id="holes-label" class="setting-label">Holes</span><button type="button" id="holes"
+            class="quiet holes-button" aria-labelledby="holes-label holes-value" disabled><span id="holes-value">18</span></button></div>
+        </div>
+        <div class="seed-setting">
+          <label for="land-seed">Land seed</label>
+          <div class="stepper">
+            <input id="land-seed" type="text" inputmode="numeric" value="324508639" spellcheck="false" disabled>
+            <button id="randomize-land" type="button" aria-label="Randomize land seed" title="Randomize land seed" disabled><svg><use href="#i-die"/></svg></button>
+          </div>
+          <label for="object-seed">Object seed</label>
+          <div class="stepper">
+            <input id="object-seed" type="text" inputmode="numeric" value="0" spellcheck="false">
+            <button id="reseed" type="button" aria-label="Randomize object seed" title="Randomize object seed. Shift-click to go back. Ctrl-click to try the maximum PNG placement target."><svg><use href="#i-die"/></svg></button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <div class="file-controls">
+        <div class="map-name">
+          <input id="name" type="text" value="Untitled" aria-label="Map name" spellcheck="false" maxlength="160" title="Map name. Press Enter to generate a map from this text.">
+          <button id="name-menu" class="quiet icon-button" type="button" aria-label="Browse saved maps" aria-controls="saved-menu" aria-expanded="false" title="Browse saved maps. Right-click to connect a game folder."><svg><use href="#i-down"/></svg></button>
+          <section id="saved-menu" class="saved-menu frame" aria-label="SavedLevels file browser" hidden>
+            <div class="saved-menu-header">
+              <button id="saved-menu-up" type="button" class="quiet icon-button" aria-label="SavedLevels parent folder"><svg><use href="#i-up"/></svg></button>
+              <strong id="saved-menu-path">SavedLevels</strong>
+            </div>
+            <div id="saved-menu-entries" class="saved-menu-entries" tabindex="0" aria-label="Files and folders"></div>
+          </section>
+        </div>
+        <button id="load" type="button" class="action" title="Load a map. Right-click to browse User/Import.">Load</button>
+        <button id="save" type="button" class="primary action">Save</button>
+      </div>
+      <button id="exit" type="button" class="quiet action exit">Exit <svg><use href="#i-exit"/></svg></button>
+    </footer>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <input id="file-input" type="file" accept=".bit,.lev,.png,.bmp,.wagame" hidden>
+  <dialog id="installation-dialog" class="frame">
+    <div class="dialog-body">
+      <div class="dialog-mark"><svg><use href="#i-folder"/></svg></div>
+      <h1>Connect your game folder</h1>
+      <p id="folder-description">Connect your Worms Armageddon installation to use its terrain textures and browse SavedLevels and Games.</p>
+      <div id="folder-path-row" class="folder-path-row" hidden>
+        <label for="folder-path">Worms Armageddon folder path</label>
+        <input id="folder-path" type="text" spellcheck="false" autocomplete="off" placeholder="D:\Games\Worms Armageddon">
+      </div>
+      <p id="folder-error" class="warning" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="skip-install" class="quiet" type="button">Continue without a folder</button>
+        <button id="pick-install" class="primary" type="button">Choose folder</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="exit-dialog" class="frame">
+    <div class="dialog-body">
+      <h1>Editor closed</h1>
+      <p>You can close this browser tab or return to your map.</p>
+      <form method="dialog" class="dialog-actions"><button class="primary" type="submit">Return to editor</button></form>
+    </div>
+  </dialog>
+</body>
+</html>
