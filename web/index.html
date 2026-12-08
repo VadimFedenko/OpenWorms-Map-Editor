@@ -187,12 +187,12 @@
   </main>
 
   <input id="file-input" type="file" accept=".bit,.lev,.png,.bmp,.wagame" hidden>
-  <input id="installation-files" type="file" webkitdirectory hidden>
   <dialog id="installation-dialog" class="frame">
     <div class="dialog-body">
       <div class="dialog-mark"><svg><use href="#i-folder"/></svg></div>
       <h1>Connect your game folder</h1>
       <p id="folder-description">Connect your Worms Armageddon installation to use its terrain textures and browse SavedLevels and Games.</p>
+      <p id="local-editor-help" hidden>Run <strong>Start Map Editor.cmd</strong>, then <a class="remote-link" href="http://127.0.0.1:8765/">open the local editor</a>. It can browse your maps and save directly to SavedLevels.</p>
       <div id="folder-path-row" class="folder-path-row" hidden>
         <label for="folder-path">Worms Armageddon folder path</label>
         <input id="folder-path" type="text" spellcheck="false" autocomplete="off" placeholder="D:\Games\Worms Armageddon">
@@ -200,7 +200,6 @@
       <p id="folder-error" class="warning" role="alert" hidden></p>
       <div class="dialog-actions">
         <button id="skip-install" class="quiet" type="button">Continue without a folder</button>
-        <button id="pick-install-files" class="quiet" type="button" hidden>Choose read-only folder</button>
         <button id="pick-install" class="primary" type="button">Choose folder</button>
       </div>
     </div>

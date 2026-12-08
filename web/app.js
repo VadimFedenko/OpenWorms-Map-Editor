@@ -1,5 +1,5 @@
 import { baseName, connectPath, download, engine, getTheme, isMap, isReplay,
-  lookupMap, nativeServer, openEntry, openMap, pngURL, readInstallation, readInstallationFiles, saveEntry,
+  lookupMap, nativeServer, openEntry, openMap, pngURL, readInstallation, saveEntry,
   storedFolder, writableFolder } from "./io.js";
 import { Library, SavedLevelsMenu } from "./library.js";
 import { ColorLayer, PalettePicker, sourceColors } from "./palette.js";
@@ -639,7 +639,6 @@ async function attach(connected) {
   status("");
   if ($("installation-dialog").open) $("installation-dialog").close();
   if (connected.root.handle) storedFolder(connected.root.handle).catch(() => {});
-  else if (connected.readOnly) storedFolder(null).catch(() => {});
   if (connected.path) localStorage.setItem("openworms-installation-path", connected.path);
   localStorage.setItem("openworms-folder-choice", "connected");
   await library.attach(connected);
@@ -681,11 +680,6 @@ function folderError(message) {
   $("folder-error").hidden = false;
 }
 
-function chooseFolderFiles() {
-  $("folder-error").hidden = true;
-  $("installation-files").click();
-}
-
 async function chooseFolder() {
   $("folder-error").hidden = true;
   if (folderServer?.localFolders) {
@@ -706,21 +700,21 @@ async function chooseFolder() {
     }
     return;
   }
-  if (!window.showDirectoryPicker) return chooseFolderFiles();
+  if (typeof window.showDirectoryPicker !== "function") return;
   try {
     const handle = await window.showDirectoryPicker({ id: "openworms-installation", mode: "read" });
     await attach(await readInstallation({ name: handle.name, kind: "directory", handle }));
   } catch (error) {
     if (error.name === "AbortError") return;
-    if (["SecurityError", "NotAllowedError"].includes(error.name) && !$("pick-install-files").hidden) {
-      folderError("Direct folder access was blocked. Use “Choose read-only folder” to load the textures.");
+    if (error.name === "SecurityError") {
+      $("local-editor-help").hidden = false;
+      folderError("The browser blocked direct folder access. Use the local editor to connect by path.");
     } else folderError(error.message);
   }
 }
 
 async function startInstallation() {
   folderServer = await nativeServer;
-  const directoryInput = "webkitdirectory" in $("installation-files");
   const choice = localStorage.getItem("openworms-folder-choice");
   if (folderServer?.localFolders) {
     const previousPath = localStorage.getItem("openworms-installation-path");
@@ -736,14 +730,10 @@ async function startInstallation() {
         folderError(error.message);
       }
     }
-  } else if (window.showDirectoryPicker) {
-    $("pick-install-files").hidden = !directoryInput;
-  } else if (directoryInput) {
-    $("pick-install").textContent = "Choose game folder";
-    $("folder-description").textContent = "Choose your Worms Armageddon folder or its DATA/Level folder. Files stay on this device. The editor downloads saved maps.";
-  } else {
+  } else if (typeof window.showDirectoryPicker !== "function") {
     $("pick-install").hidden = true;
-    $("folder-description").textContent = "This browser has no folder picker. Use the local launcher or a browser that can select folders.";
+    $("local-editor-help").hidden = false;
+    $("folder-description").textContent = "This browser does not support direct folder access here. Use the local editor or open this site in desktop Chrome or Edge.";
   }
   if (choice === "silhouette") {
     disconnect();
@@ -913,10 +903,9 @@ async function save(suffix) {
   const folder = library.folder("saved");
   const destination = library.folderPath("saved");
   try {
-    const readOnly = installation?.readOnly;
-    if (installation && !folder && !readOnly) throw new Error("The connected installation has no SavedLevels folder.");
-    const writable = !readOnly && await writableFolder(folder);
-    if (folder && !writable && !readOnly) throw new Error(`Allow write access to ${destination} to save the map.`);
+    if (installation && !folder) throw new Error("The connected installation has no SavedLevels folder.");
+    const writable = await writableFolder(folder);
+    if (folder && !writable) throw new Error(`Allow write access to ${destination} to save the map.`);
     status(writable ? `Saving map to ${destination}…` : "Preparing map download…");
     let options = {};
     if (suffix === ".png") {
@@ -1071,17 +1060,6 @@ $("installation-dialog").addEventListener("cancel", event => {
   if (!installation) { event.preventDefault(); disconnect(); }
 });
 $("pick-install").onclick = chooseFolder;
-$("pick-install-files").onclick = chooseFolderFiles;
-$("installation-files").onchange = async event => {
-  const files = Array.from(event.target.files);
-  event.target.value = "";
-  if (!files.length) return;
-  try {
-    await attach(await readInstallationFiles(files));
-  } catch (error) {
-    folderError(error.message);
-  }
-};
 $("skip-install").onclick = disconnect;
 $("folder-path").onkeydown = event => {
   if (event.key === "Enter" && !$("pick-install").disabled) chooseFolder();

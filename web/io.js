@@ -98,7 +98,6 @@ export async function openMap(file, thumb = false) {
 
 async function children(directory) {
   if (!directory) return [];
-  if (directory.entries) return [...directory.entries.values()];
   const result = [];
   for await (const handle of directory.handle.values()) {
     result.push({ name: handle.name, kind: handle.kind, handle });
@@ -108,13 +107,6 @@ async function children(directory) {
 
 export async function child(directory, name, kind) {
   if (!directory) return null;
-  const key = name.toLowerCase();
-  if (directory.entries) {
-    const exact = directory.entries.get(name);
-    if (exact?.kind === kind) return exact;
-    return [...directory.entries.values()]
-      .find(item => item.kind === kind && item.name.toLowerCase() === key) ?? null;
-  }
   try {
     const handle = kind === "directory" ? await directory.handle.getDirectoryHandle(name)
       : await directory.handle.getFileHandle(name);
@@ -122,6 +114,7 @@ export async function child(directory, name, kind) {
   } catch (error) {
     if (!["TypeError", "NotFoundError", "TypeMismatchError"].includes(error.name)) throw error;
   }
+  const key = name.toLowerCase();
   return (await children(directory)).find(entry => entry.kind === kind && entry.name.toLowerCase() === key) || null;
 }
 
@@ -146,37 +139,6 @@ export async function readInstallation(root) {
   const users = await child(root, "User", "directory");
   const themes = await child(data, "Level", "directory");
   if (!themes || !users) throw new Error("Choose the installation containing both DATA/Level and User.");
-  return installationFromFolders(root, themes, users);
-}
-
-export async function readInstallationFiles(files) {
-  const folder = name => ({ name, kind: "directory", entries: new Map() });
-  let root;
-  for (const file of files) {
-    const [rootName, ...parts] = file.webkitRelativePath.split("/");
-    if (!rootName || !parts.length) continue;
-    root ??= folder(rootName);
-    if (rootName !== root.name) throw new Error("Choose one game folder at a time.");
-    const name = parts.pop();
-    let parent = root;
-    for (const part of parts) {
-      if (!parent.entries.has(part)) parent.entries.set(part, folder(part));
-      parent = parent.entries.get(part);
-    }
-    parent.entries.set(name, { name, kind: "file", file });
-  }
-  const data = await child(root, "Data", "directory");
-  const level = await child(data, "Level", "directory");
-  const users = level ? await child(root, "User", "directory") : null;
-  const installation = await installationFromFolders(root, level ?? root, users);
-  const archives = await Promise.all([...installation.themes.values()].map(theme => child(theme, "Level.dir", "file")));
-  if (!archives.some(Boolean)) {
-    throw new Error("Choose the Worms Armageddon folder or its DATA/Level folder containing the terrain archives.");
-  }
-  return { ...installation, readOnly: true };
-}
-
-async function installationFromFolders(root, themes, users) {
   const [saved, games, imports, available] = await Promise.all([
     child(users, "SavedLevels", "directory"), child(users, "Games", "directory"),
     child(users, "Import", "directory"), children(themes),
@@ -235,7 +197,7 @@ export async function lookupMap(folder, names) {
 
 export async function openEntry(folder, entry, thumb = false) {
   if (folder.local) return localAction("local_open", folder, { name: entry.name, thumb });
-  return openMap(entry.file ?? await entry.handle.getFile(), thumb);
+  return openMap(await entry.handle.getFile(), thumb);
 }
 
 export const writableFolder = folder => folder?.local ? true :
@@ -267,7 +229,7 @@ export async function getTheme(installation, name) {
   const folder = installation?.themes.get(name.toLowerCase());
   const archive = await child(folder, "Level.dir", "file");
   if (!archive) return null;
-  const file = archive.file ?? await archive.handle.getFile();
+  const file = await archive.handle.getFile();
   if (file.size > DIR_LIMIT) throw new Error("The terrain archive exceeds 16 MB.");
   return encode(new Uint8Array(await file.arrayBuffer()));
 }
