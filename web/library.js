@@ -1,5 +1,4 @@
 import { listPage, openEntry, pngURL, remoteFile, remotePage, sources } from "./io.js";
-import { Terrain } from "./terrain.js";
 
 const PAGE_SIZE = 8;
 const labels = {
@@ -118,11 +117,12 @@ export class Library {
       card.classList.add("template-card");
       card.classList.toggle("selected", index === this.selectedTemplate);
       if (template) {
+        const { thumbnail } = template;
         const thumb = document.createElement("canvas");
         thumb.className = "thumb";
-        thumb.width = 152;
-        thumb.height = 55;
-        new Terrain(template.width, template.height, template.mask).paint(thumb);
+        thumb.width = thumbnail.width;
+        thumb.height = thumbnail.height;
+        thumbnail.paint(thumb);
         card.firstChild.replaceWith(thumb);
         card.onclick = () => this.apply(index);
         card.oncontextmenu = event => {

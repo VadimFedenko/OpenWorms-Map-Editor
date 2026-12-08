@@ -1,17 +1,16 @@
 import { baseName, connectPath, download, engine, getTheme, isMap, isReplay,
   lookupMap, nativeServer, openEntry, openMap, pngURL, readInstallation, saveEntry,
   storedFolder, writableFolder } from "./io.js";
+import { classicHeight, classicWidth, landMask, nextSeed } from "./land-shape.js";
 import { Library, SavedLevelsMenu } from "./library.js";
 import { ColorLayer, PalettePicker, sourceColors } from "./palette.js";
-import { Terrain, cap, complexitySeed, nextSeed, randomSeed, textSeed } from "./terrain.js";
+import { Terrain, cap, complexitySeed, randomSeed, textSeed } from "./terrain.js";
 
 const $ = id => document.getElementById(id);
 const canvas = $("canvas");
 const context = canvas.getContext("2d");
 const preview = $("preview-toggle");
 const holesSlider = $("holes");
-const classicWidth = 1920;
-const classicHeight = 696;
 const classicHoles = 18;
 const holeSteps = [0, 18, 32, 48, 300];
 const maxHoles = holeSteps.at(-1);
@@ -36,7 +35,6 @@ let shownPlacement;
 const placementJobs = new WeakMap();
 let styleRevision = 0;
 let loadRevision = 0;
-let generationRevision = 0;
 let objectHistory = [];
 const templateHistory = Array.from({ length: 8 }, () => []);
 const undo = [];
@@ -499,61 +497,53 @@ function templateInfo(index, seed) {
   };
 }
 
-async function batch(seed, { initial = false, apply = false } = {}) {
-  const revision = ++generationRevision;
-  const loadAtStart = loadRevision;
+function makeTemplate(info) {
+  const width = 152;
+  const height = 55;
+  return { info, thumbnail: new Terrain(width, height, landMask(info, width, height)) };
+}
+
+function batch(seed, { initial = false, apply = false } = {}) {
   const selected = initial ? 0 : library.selectedTemplate;
-  const named = seed !== undefined;
-  const base = named ? seed : randomSeed();
+  const base = seed ?? randomSeed();
+  const detail = complexity();
   let running = base;
-  const settings = Array.from({ length: 8 }, (_, index) => {
-    const land = initial ? base : complexitySeed(running, complexity());
-    running = nextSeed(running);
-    return templateInfo(index, land);
-  });
-  $("generate").disabled = true;
-  if (initial) library.render();
-  else status("Generating eight templates…");
   try {
-    const variants = await engine({ action: "generate", settings });
-    if (revision !== generationRevision) return;
+    const variants = Array.from({ length: 8 }, (_, index) => {
+      const land = initial ? base : complexitySeed(running, detail);
+      running = nextSeed(running);
+      return makeTemplate(templateInfo(index, land));
+    });
     for (const [index, template] of library.templates.entries()) {
       templateHistory[index].push(template);
       if (templateHistory[index].length > 12) templateHistory[index].shift();
     }
     library.setTemplates(variants, selected);
-    if ((initial && !level || apply) && loadAtStart === loadRevision) applyTemplate(selected, initial);
+    if ((initial && !level) || apply) applyTemplate(selected, initial);
     if (!initial) status("Eight new templates generated.");
   } catch (error) {
     status(error.message, true);
     if (!level) $("map-message").textContent = "Terrain engine unavailable";
-  } finally {
-    $("generate").disabled = false;
   }
 }
 
-async function regenerateTemplate(index, back) {
-  if (!$("generate").disabled) {
-    const variants = library.templates.slice();
-    if (back) {
-      const previous = templateHistory[index].pop();
-      if (!previous) return status("There is no earlier template in this slot.");
-      variants[index] = previous;
-      library.setTemplates(variants);
-      return;
-    }
-    const revision = ++generationRevision;
-    try {
-      const [variant] = await engine({ action: "generate", settings: [templateInfo(
-        index, complexitySeed(randomSeed(), complexity()))] });
-      if (revision !== generationRevision) return;
-      templateHistory[index].push(variants[index]);
-      if (templateHistory[index].length > 12) templateHistory[index].shift();
-      variants[index] = variant;
-      library.setTemplates(variants);
-    } catch (error) {
-      status(error.message, true);
-    }
+function regenerateTemplate(index, back) {
+  const variants = library.templates.slice();
+  if (back) {
+    const previous = templateHistory[index].pop();
+    if (!previous) return status("There is no earlier template in this slot.");
+    variants[index] = previous;
+    library.setTemplates(variants);
+    return;
+  }
+  try {
+    const variant = makeTemplate(templateInfo(index, complexitySeed(randomSeed(), complexity())));
+    templateHistory[index].push(variants[index]);
+    if (templateHistory[index].length > 12) templateHistory[index].shift();
+    variants[index] = variant;
+    library.setTemplates(variants);
+  } catch (error) {
+    status(error.message, true);
   }
 }
 
@@ -563,7 +553,9 @@ function applyTemplate(index, initial = false) {
   loadRevision++;
   library.selectedTemplate = index;
   library.setSelection(null);
-  const item = levelData(template);
+  const { info } = template;
+  const item = levelData({ width: classicWidth, height: classicHeight, kind: "lev", holes: classicHoles,
+    info, mask: landMask(info) });
   replaceLevel(item, { history: !initial });
   if (library.tab === "templates") library.render();
 }

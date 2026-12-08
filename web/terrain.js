@@ -131,10 +131,6 @@ export function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
 
-export function nextSeed(seed) {
-  return (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-}
-
 export function textSeed(text) {
   let seed = 2166136261;
   for (const byte of new TextEncoder().encode(text)) seed = Math.imul(seed ^ byte, 16777619);
