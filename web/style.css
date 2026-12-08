@@ -123,7 +123,7 @@ svg { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-wi
 .library-leading { display: grid; gap: 4px; }
 .library-leading button, #library-next { min-width: 32px; min-height: 30px; }
 .catalog-actions { display: grid; gap: 3px; justify-items: stretch; width: 91px; flex: none; font-size: .72rem; }
-.catalog-actions a, .remote-link { color: #88cef8; }
+.catalog-actions a { color: #88cef8; }
 .catalog-actions input { width: 100%; padding: 2px 4px; }
 .catalog-actions button { min-height: 23px; padding: .1em .45em; }
 .cards-window { position: relative; flex: 1; min-width: 0; overflow: hidden; min-height: var(--card-height); }
@@ -144,8 +144,28 @@ svg { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-wi
 .card canvas.thumb { max-width: 152px; aspect-ratio: 1920 / 696; }
 .card > svg { width: 30px; height: 30px; color: #8eb6de; }
 .card small { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .67rem; text-align: center; }
-.generate { min-width: clamp(129px, 13vw, 215px); min-height: 58px; margin-left: 4px; font-size: clamp(.85rem, 1.35vw, 1.25rem); text-transform: uppercase; }
-.generate svg { width: 1.68em; height: 1.68em; }
+.generation-controls {
+  display: grid; align-self: stretch; grid-template-rows: minmax(0, 1fr) auto; gap: 4px;
+  flex: 0 0 clamp(129px, 13vw, 215px); margin-left: 4px;
+}
+.generate {
+  min-width: 0; min-height: 0; padding: 0 6px;
+  font-size: clamp(.78rem, 1.12vw, 1.125rem); letter-spacing: .045em; text-transform: uppercase;
+}
+.generate svg { width: 1.46em; height: 1.46em; color: #d3ecff; }
+.generation-controls .setting {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 1px 2px 0;
+}
+.generation-controls .setting label {
+  margin: 0; line-height: 1.2;
+  color: #c3d9ee; font-size: .77rem; font-weight: 650; letter-spacing: 0; text-transform: none;
+}
+.generation-controls .setting input { min-height: 20px; }
+.generation-controls input[type="range"]::-webkit-slider-runnable-track { height: 5px; }
+.generation-controls input[type="range"]::-moz-range-track { height: 5px; }
+.generation-controls input[type="range"]::-webkit-slider-thumb { width: 13px; height: 13px; }
+.generation-controls input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 13px; height: 13px; }
 .library-empty { grid-column: 1 / -1; margin: auto; padding: 12px; color: var(--muted); text-align: center; }
 
 .workspace, .footer { display: grid; grid-template-columns: var(--workspace-columns); gap: var(--workspace-gap); }
@@ -281,9 +301,9 @@ svg { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-wi
   opacity: .48; filter: grayscale(1);
 }
 .parameters input:disabled, .parameters button:disabled { cursor: default; }
+.parameters .setting > label { display: block; margin-bottom: 3px; }
 .setting > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-bottom: 3px; }
-.setting label, .setting-label { font-size: .88rem; font-weight: 800; letter-spacing: .035em; text-transform: uppercase; }
-.holes-button { min-width: 3em; padding: 2px 6px; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.setting label { font-size: .88rem; font-weight: 800; letter-spacing: .035em; text-transform: uppercase; }
 .setting output, .brush-setting output { color: #a7d6f9; font-variant-numeric: tabular-nums; }
 .setting output { font-size: .83rem; }
 input[type="range"] { display: block; width: 100%; min-height: 24px; padding: 0; margin: 0; accent-color: #10b7ff; cursor: pointer; appearance: none; background: transparent; }
@@ -332,8 +352,6 @@ input[type="range"]::-moz-range-thumb { height: 16px; width: 16px; border-radius
 .saved-menu .icon-button { min-width: 27px; min-height: 24px; padding: 2px; font-size: .79rem; }
 .action { min-height: 48px; min-width: clamp(85px, 10vw, 160px); padding: .4em .8em; text-transform: uppercase; font-weight: 800; font-size: 1.04rem; }
 .exit { grid-column: 3; justify-self: end; border-color: #7ba4c2; background: #060e19; }
-.status { min-height: 20px; margin: 6px 0 0; color: var(--muted); font-size: .83rem; }
-.status[data-error="true"] { color: #ffce8f; }
 
 dialog { padding: 0; width: min(500px, calc(100% - 28px)); color: var(--ink); box-shadow: 0 0 60px #00438870; }
 dialog.frame { border-color: #159ff3; }
@@ -360,8 +378,8 @@ dialog p, dialog dd { color: #bbcfe5; }
 }
 @media (max-width: 790px) {
   .editor { --workspace-columns: 112px minmax(0, 1fr); }
-  .parameters { grid-column: span 2; grid-template-columns: repeat(4, 1fr); }
-  .seed-setting { grid-column: span 4; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+  .parameters { grid-column: span 2; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .seed-setting { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
   .seed-setting label:not(:first-child) { margin-top: 0; }
   .stage { min-height: 236px; }
   .tools { padding: 7px; gap: 5px; }
@@ -371,7 +389,8 @@ dialog p, dialog dd { color: #bbcfe5; }
   .library-row { gap: 5px; }
   .cards-window, .cards { min-height: calc(2 * var(--card-height) + var(--card-gap)); }
   .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .generate { min-height: 34px; min-width: 86px; margin: 0; }
+  .generation-controls { flex-basis: clamp(116px, 22vw, 146px); grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr); margin-left: 0; }
+  .generation-controls .setting { gap: 3px; }
   .exit { grid-column: 2; }
 }
 @media (max-width: 480px) {
@@ -386,8 +405,8 @@ dialog p, dialog dd { color: #bbcfe5; }
   .tool svg { width: 19px; height: 19px; }
   .tool span { font-size: .6rem; }
   .brush-setting { grid-column: 1 / -1; }
-  .parameters { grid-column: span 1; grid-template-columns: repeat(2, 1fr); }
-  .seed-setting { grid-column: span 2; grid-template-columns: 67px minmax(0, 1fr); gap: 5px 8px; }
+  .parameters { grid-column: span 1; }
+  .seed-setting { grid-template-columns: 67px minmax(0, 1fr); gap: 5px 8px; }
   .seed-setting label { font-size: .67rem; }
   .file-controls, .exit { grid-column: 1; }
   .file-controls { gap: 4px; }

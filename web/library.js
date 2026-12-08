@@ -289,14 +289,8 @@ export class Library {
     try {
       await this.load(await remoteFile(tab, id, label));
     } catch (error) {
-      this.status(`${error.message} `, true);
-      const fallback = document.createElement("a");
-      fallback.className = "remote-link";
-      fallback.href = sources[tab].origin + sources[tab].item(id);
-      fallback.target = "_blank";
-      fallback.rel = "noopener noreferrer";
-      fallback.textContent = `Open ${labels[tab]} map ${id}`;
-      $("status").append(fallback);
+      const mapURL = sources[tab].origin + sources[tab].item(id);
+      this.status(`${error.message}\nOpen ${labels[tab]} map ${id} at ${mapURL}`, true);
     }
   }
 
@@ -333,7 +327,7 @@ export class Library {
     const actions = $("catalog-actions");
     actions.replaceChildren();
     actions.hidden = !sources[tab];
-    $("generate").hidden = tab !== "templates";
+    $("generation-controls").hidden = tab !== "templates";
     $("library-leading").hidden = tab === "templates";
     $("library-up").hidden = (this.paths[tab]?.length ?? 0) < 2;
     $("library-next").hidden = tab === "templates";

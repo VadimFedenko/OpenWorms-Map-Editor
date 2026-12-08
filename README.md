@@ -24,15 +24,15 @@ On a hosted copy, desktop Chrome and Edge can connect through their direct folde
 |---|---|
 | Generate variants | **Generate** replaces all eight templates. Right-click a template to regenerate its slot and Shift-right-click to go back. |
 | Load a template | Left-click, press Enter with the card focused, or tap on a touchscreen. |
-| Generate from text | Enter a name and press Enter. Shift-click **Generate** uses the same text seed. |
+| Generate from text | Enter a map name and Shift-click **Generate** to use it as the terrain seed. |
 | Draw or erase | Left and right mouse buttons. Shift-click joins to the previous point, Ctrl locks the stroke to an axis, and Alt slows the stroke. Scroll on the canvas to resize the brush. |
 | Fill or invert | Use **Fill** for a connected region or **Invert** for the whole terrain. |
 | Border and water | **Top only** toggles the cavern border. **None** disables borders and **Full** enables the perimeter border. **Drops** enables a full border and sets the shallow water level when the map height permits it. |
 | Style and details | Use the style carousel, Bridges and Objects on classic maps. Ctrl-click the style swatch for the legacy thinning preview. |
-| Placement holes | **Holes** is fixed at 18 for BIT and LEV. On eligible PNG maps, left/right-click to step through 0, 18, 32, 48 and 300, or hold Shift to adjust by one. **Object seed** sets the hole arrangement for PNG. Ctrl-click its die to reseed and try the largest placement target. |
-| Complexity and seeds | Set the complexity with one slider. Enter a decimal or hexadecimal seed, or click a die to randomize it. Land Seed is available for LEV maps. Shift-click the object die to restore the previous seed. |
+| Placement holes | **Holes** is fixed at 18 for BIT and LEV. On eligible PNG maps, drag the slider to set a target. Arrow keys step through 0, 18, 32, 48 and 300. Hold Shift with an arrow key to adjust by one. **Object seed** sets the hole arrangement for PNG. Ctrl-click its die to reseed and try the largest placement target. |
+| Complexity and seeds | Set complexity below **Generate** in the Templates tab. Enter a decimal or hexadecimal seed, or click a die to randomize it. Land Seed is available for LEV maps. Shift-click the object die to restore the previous seed. |
 | Preview and conversion | Toggle **Preview** for classic maps, or right-click it to export a PNG. On a PNG map, pick a brush colour from **Color Palette**. **Convert to .bit** keeps the terrain silhouette and fits it to the classic 1920 × 696 canvas when necessary. Use Undo to restore the colour map. |
-| Import and save | Drop a BIT, LEV, PNG, BMP or WAgame file, or use **Load**. Scroll the name field's SavedLevels dropdown with the mouse wheel or by holding the middle mouse button and dragging. **Save** writes to the selected SavedLevels directory, including maps loaded from Games. With no installation connected, **Save** downloads the file. |
+| Import and save | Drop a BIT, LEV, PNG, BMP or WAgame file, or use **Load**. Scroll the name field's SavedLevels dropdown with the mouse wheel or by holding the middle mouse button and dragging. Click **Save** or press Enter in the name field to write to the selected SavedLevels directory, including maps loaded from Games. With no installation connected, the file downloads. |
 
 SavedLevels and Games have clickable folders and paged thumbnails. Games reads the embedded map from a WAgame file for thumbnails and loads its terrain metadata when you open the map. PNG, classic BIT and classic LEV replay maps are supported. TerrainSync replays with an embedded Level.dir can use its resources when an installation is connected. Right-click **Load** to browse `User/Import` when available.
 

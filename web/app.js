@@ -9,6 +9,7 @@ const $ = id => document.getElementById(id);
 const canvas = $("canvas");
 const context = canvas.getContext("2d");
 const preview = $("preview-toggle");
+const holesSlider = $("holes");
 const classicWidth = 1920;
 const classicHeight = 696;
 const classicHoles = 18;
@@ -22,7 +23,7 @@ const themes = ["-Beach", "-Desert", "-Farm", "-Forest", "-Hell", "Art", "Cheese
 
 let installation = null;
 let level;
-let dirty = false;
+let holesDrag;
 let tool = "brush";
 let stroke;
 let anchor;
@@ -45,8 +46,8 @@ const swatchCache = new Map();
 const girderCache = new Map();
 
 function status(message, error = false) {
-  $("status").textContent = message;
-  $("status").dataset.error = error;
+  if (error) console.error(message);
+  else console.info(message);
 }
 
 function pickFile() {
@@ -58,7 +59,6 @@ const library = new Library({ load: loadFile, loadEntry: loadLibraryEntry, regen
 const savedMenu = new SavedLevelsMenu(library, showInstallation);
 const palettePicker = new PalettePicker($("palette-scroll"), $("palette-space"), $("palette-swatches"),
   () => activateTool("brush"));
-const pngLocked = ["bridges", "objects", "complexity"];
 
 function showInstallation() {
   savedMenu.close();
@@ -329,23 +329,44 @@ function displayRange(input, value) {
   input.style.setProperty("--range", `${100 * Number(input.value) / Number(input.max)}%`);
 }
 
-function displayHoles(item) {
+// Give each interval between presets the same travel, with room for every integer.
+function holeSliderPosition(target) {
+  const index = holeSteps.findIndex(step => step > 0 && step >= target) - 1;
+  const fraction = (target - holeSteps[index]) / (holeSteps[index + 1] - holeSteps[index]);
+  return Math.round((index + fraction) * maxHoles);
+}
+
+function sliderHoleTarget() {
+  const position = Number(holesSlider.value) / maxHoles;
+  const index = Math.min(Math.floor(position), holeSteps.length - 2);
+  return holeSteps[index] + Math.round((position - index) * (holeSteps[index + 1] - holeSteps[index]));
+}
+
+function displayHoleTarget(target) {
+  $("holes-value").value = target;
+  holesSlider.setAttribute("aria-valuetext", target);
+}
+
+function displayHoles(item = level) {
   const enabled = canSetHoles(item);
-  $("holes").disabled = !enabled;
-  $("holes-value").textContent = item.kind !== "png" ? classicHoles : enabled ? item.holes : 0;
-  $("holes").title = enabled ? "Left/right-click to step through targets. Shift-click to adjust by one."
-    : item.kind === "png" ? "Placement holes require a palette of up to 96 terrain colors."
+  holesSlider.disabled = !enabled;
+  holesSlider.title = enabled ? "Drag to set the placement target. Use arrow keys for presets, or Shift+arrow to adjust by one."
+    : item?.kind === "png" ? "Placement holes require a palette of up to 96 terrain colors."
       : "Classic BIT and LEV maps have a fixed placement target of 18.";
+  if (holesDrag && holesDrag.level === item) return;
+  const target = item?.kind !== "png" ? classicHoles : enabled ? item.holes : 0;
+  displayRange(holesSlider, holeSliderPosition(target));
+  displayHoleTarget(target);
 }
 
 function displayTerrainSettings() {
   if (!level) return;
   const { info } = level;
   const isPng = level.kind === "png";
-  for (const id of pngLocked) $(id).disabled = isPng;
-  for (const [label, key] of [["bridges", "bridge_percentage"], ["objects", "object_percentage"]]) {
-    displayRange($(label), info[key]);
-    $(`${label}-value`).value = Number((info[key] / 10).toFixed(1));
+  for (const [id, key] of [["bridges", "bridge_percentage"], ["objects", "object_percentage"]]) {
+    const input = $(id);
+    input.disabled = isPng;
+    displayRange(input, info[key]);
   }
   displayHoles(level);
   $("land-seed").value = info.land_seed;
@@ -376,7 +397,7 @@ function displayWater(value) {
 }
 
 function snapshot() {
-  return { level, name: $("name").value, dirty };
+  return { level, name: $("name").value };
 }
 
 function keep(stack, item) {
@@ -402,7 +423,7 @@ function keep(stack, item) {
   }
 }
 
-function replaceLevel(next, { history = true, name, changed = true } = {}) {
+function replaceLevel(next, { history = true, name } = {}) {
   const terrainChanged = level?.terrain !== next.terrain;
   if (level && history) {
     keep(undo, snapshot());
@@ -410,7 +431,6 @@ function replaceLevel(next, { history = true, name, changed = true } = {}) {
   }
   shownPlacement = null;
   level = next;
-  dirty = changed;
   anchor = undefined;
   if (name !== undefined) $("name").value = name;
   $("map-screen").style.setProperty("--map-ratio", level.width / level.height);
@@ -426,7 +446,7 @@ function travel(from, to) {
   if (!level || !from.length) return;
   keep(to, snapshot());
   const previous = from.pop();
-  replaceLevel(previous.level, { history: false, name: previous.name, changed: previous.dirty });
+  replaceLevel(previous.level, { history: false, name: previous.name });
 }
 
 function loadFile(file) {
@@ -453,7 +473,7 @@ async function loadLevel(filename, read, selected = null) {
       item.palette = sourceColors(item.colorLayer);
     }
     if (revision !== loadRevision) return false;
-    replaceLevel(item, { name: baseName(filename), changed: false });
+    replaceLevel(item, { name: baseName(filename) });
     objectHistory = [];
     library.setSelection(selected);
     status(`Loaded ${filename}`);
@@ -544,8 +564,7 @@ function applyTemplate(index, initial = false) {
   library.selectedTemplate = index;
   library.setSelection(null);
   const item = levelData(template);
-  replaceLevel(item, { history: !initial, changed: !initial });
-  if (!initial) status("");
+  replaceLevel(item, { history: !initial });
   if (library.tab === "templates") library.render();
 }
 
@@ -636,7 +655,6 @@ async function attach(connected) {
   for (const url of swatchCache.values()) URL.revokeObjectURL(url);
   swatchCache.clear();
   $("name-menu").title = `Browse saved maps in ${connected.root.name}. Right-click to change the game folder.`;
-  status("");
   if ($("installation-dialog").open) $("installation-dialog").close();
   if (connected.root.handle) storedFolder(connected.root.handle).catch(() => {});
   if (connected.path) installationPath(connected.path);
@@ -660,16 +678,7 @@ function disconnect() {
   library.attach(null);
   updateStyle();
   updatePreview();
-  status("Generated terrain uses silhouettes. ", true);
-  const connect = document.createElement("a");
-  connect.className = "remote-link";
-  connect.href = "#installation-dialog";
-  connect.textContent = "Connect game folder";
-  connect.onclick = event => {
-    event.preventDefault();
-    showInstallation();
-  };
-  $("status").append(connect);
+  status("Generated terrain uses silhouettes. Use the map name dropdown to connect a game folder.");
 }
 
 let folderServer;
@@ -835,7 +844,6 @@ canvas.addEventListener("pointerdown", event => {
   keep(undo, snapshot());
   redo.length = 0;
   level = copyForEdit();
-  dirty = true;
   canvas.setPointerCapture(event.pointerId);
   stroke = { id: event.pointerId, start: from, last: from, solid, size: Number($("brush-size").value),
     paint: level.colorLayer?.painter(solid, brushColor(level)) };
@@ -944,7 +952,6 @@ async function save(suffix) {
       download(data, name);
       status(`Downloaded ${name}`);
     }
-    if (level === current) dirty = false;
   } catch (error) {
     status(error.message, true);
   } finally {
@@ -959,15 +966,9 @@ function rightClick(element, handler) {
 for (const item of document.querySelectorAll("[data-tool]")) item.onclick = () => activateTool(item.dataset.tool);
 for (const item of document.querySelectorAll("[data-border]")) item.onclick = () => setBorder(item.dataset.border);
 for (const [id, key] of [["bridges", "bridge_percentage"], ["objects", "object_percentage"]]) {
-  $(id).oninput = () => {
-    const value = Number($(id).value);
-    displayRange($(id), value);
-    $(`${id}-value`).value = Number((value / 10).toFixed(1));
-  };
-  $(id).onchange = () => {
-    const value = Number($(id).value);
-    modifySettings({ [key]: value });
-  };
+  const input = $(id);
+  input.oninput = () => displayRange(input, input.value);
+  input.onchange = () => modifySettings({ [key]: Number(input.value) });
 }
 
 function stepHoles(direction, fine) {
@@ -979,18 +980,39 @@ function stepHoles(direction, fine) {
   if (holes !== current) modifySettings({}, { holes });
 }
 
-$("holes").onclick = event => stepHoles(1, event.shiftKey);
-rightClick($("holes"), event => stepHoles(-1, event.shiftKey));
-$("holes").onkeydown = event => {
+holesSlider.onpointerdown = event => {
+  if (event.button === 0) holesDrag = { level, pointerId: event.pointerId };
+};
+function finishHolesDrag(event) {
+  if (holesDrag?.pointerId !== event.pointerId) return;
+  const drag = holesDrag;
+  // A native range commits its final value on release. Resync even when it didn't change.
+  requestAnimationFrame(() => {
+    if (holesDrag !== drag) return;
+    holesDrag = undefined;
+    displayHoles();
+  });
+}
+window.addEventListener("pointerup", finishHolesDrag);
+window.addEventListener("pointercancel", finishHolesDrag);
+holesSlider.oninput = () => {
+  if (holesDrag && holesDrag.level !== level) return;
+  displayRange(holesSlider, holesSlider.value);
+  displayHoleTarget(sliderHoleTarget());
+};
+holesSlider.onchange = () => {
+  if (holesDrag && holesDrag.level !== level) return;
+  const target = sliderHoleTarget();
+  holesDrag = undefined;
+  if (canSetHoles(level) && target !== level.holes) modifySettings({}, { holes: target });
+  else displayHoles();
+};
+holesSlider.onkeydown = event => {
   if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
   event.preventDefault();
   stepHoles(["ArrowUp", "ArrowRight"].includes(event.key) ? 1 : -1, event.shiftKey);
 };
-$("complexity").oninput = () => {
-  const value = complexity();
-  displayRange($("complexity"), value);
-  $("complexity-value").value = value;
-};
+$("complexity").oninput = event => displayRange(event.currentTarget, event.currentTarget.value);
 
 $("undo").onclick = () => travel(undo, redo);
 $("redo").onclick = () => travel(redo, undo);
@@ -1022,10 +1044,9 @@ $("generate").onclick = event => {
   else batch();
 };
 $("name").onkeydown = event => {
-  if (event.key === "Enter") {
-    library.select("templates");
-    batch(textSeed(event.currentTarget.value), { apply: true });
-  }
+  if (event.key !== "Enter" || event.isComposing) return;
+  event.preventDefault();
+  if (!event.repeat) save();
 };
 $("land-seed").onchange = event => {
   try { setLandSeed(parseSeed(event.target.value)); }
@@ -1091,11 +1112,7 @@ $("load").onclick = async () => {
   pickFile();
 };
 $("save").onclick = () => save();
-$("exit").onclick = () => {
-  if (dirty && !confirm("Exit the editor with unsaved changes?")) return;
-  if (window.opener) window.close();
-  $("exit-dialog").showModal();
-};
+$("exit").onclick = () => $("exit-dialog").showModal();
 document.addEventListener("dragover", event => {
   if (event.dataTransfer.types.includes("Files")) event.preventDefault();
 });
@@ -1128,6 +1145,8 @@ document.addEventListener("keydown", event => {
 
 brushSize(32);
 displayRange($("complexity"), complexity());
+holesSlider.max = (holeSteps.length - 1) * maxHoles;
+displayHoles();
 showCanvas();
 startInstallation();
 batch(324508639, { initial: true });

@@ -64,9 +64,15 @@
         </div>
         <div class="cards-window"><div id="cards" class="cards" aria-label="Available maps"></div></div>
         <button id="library-next" type="button" class="quiet icon-button" aria-label="Next maps" hidden><svg><use href="#i-right"/></svg></button>
-        <button id="generate" class="primary generate" type="button" title="Generate eight new templates. Shift-click to use the map name as a seed.">
-          Generate <svg><use href="#i-die"/></svg>
-        </button>
+        <div id="generation-controls" class="generation-controls">
+          <button id="generate" class="primary generate" type="button" title="Generate eight new templates. Shift-click to use the map name as a seed.">
+            Generate <svg><use href="#i-die"/></svg>
+          </button>
+          <div class="setting">
+            <label for="complexity">Complexity</label>
+            <input type="range" id="complexity" min="0" max="100" value="50">
+          </div>
+        </div>
         <div id="catalog-actions" class="catalog-actions" hidden></div>
       </div>
     </section>
@@ -135,20 +141,16 @@
 
       <aside id="map-settings" class="parameters" aria-label="Map settings">
         <div class="setting">
-          <div><label for="bridges">Bridges</label><output id="bridges-value">4</output></div>
+          <label for="bridges">Bridges</label>
           <input type="range" id="bridges" min="0" max="100" step="1" value="40">
         </div>
         <div class="setting">
-          <div><label for="objects">Objects</label><output id="objects-value">5</output></div>
+          <label for="objects">Objects</label>
           <input type="range" id="objects" min="0" max="100" step="1" value="50">
         </div>
         <div class="setting">
-          <div><label for="complexity">Complexity</label><output id="complexity-value">50</output></div>
-          <input type="range" id="complexity" min="0" max="100" value="50">
-        </div>
-        <div class="setting">
-          <div><span id="holes-label" class="setting-label">Holes</span><button type="button" id="holes"
-            class="quiet holes-button" aria-labelledby="holes-label holes-value" disabled><span id="holes-value">18</span></button></div>
+          <div><label for="holes">Holes</label><output id="holes-value" for="holes">18</output></div>
+          <input type="range" id="holes" min="0" step="1" disabled>
         </div>
         <div class="seed-setting">
           <label for="land-seed">Land seed</label>
@@ -168,7 +170,7 @@
     <footer class="footer">
       <div class="file-controls">
         <div class="map-name">
-          <input id="name" type="text" value="Untitled" aria-label="Map name" spellcheck="false" maxlength="160" title="Map name. Press Enter to generate a map from this text.">
+          <input id="name" type="text" value="Untitled" aria-label="Map name" spellcheck="false" maxlength="160" title="Map name. Press Enter to save.">
           <button id="name-menu" class="quiet icon-button" type="button" aria-label="Browse saved maps" aria-controls="saved-menu" aria-expanded="false" title="Browse saved maps. Right-click to connect a game folder."><svg><use href="#i-down"/></svg></button>
           <section id="saved-menu" class="saved-menu frame" aria-label="SavedLevels file browser" hidden>
             <div class="saved-menu-header">
@@ -183,7 +185,6 @@
       </div>
       <button id="exit" type="button" class="quiet action exit">Exit <svg><use href="#i-exit"/></svg></button>
     </footer>
-    <p id="status" class="status" role="status" aria-live="polite"></p>
   </main>
 
   <input id="file-input" type="file" accept=".bit,.lev,.png,.bmp,.wagame" hidden>
@@ -204,11 +205,10 @@
     </div>
   </dialog>
 
-  <dialog id="exit-dialog" class="frame">
+  <dialog id="exit-dialog" class="frame" aria-labelledby="exit-message">
     <div class="dialog-body">
-      <h1>Editor closed</h1>
-      <p>You can close this browser tab or return to your map.</p>
-      <form method="dialog" class="dialog-actions"><button class="primary" type="submit">Return to editor</button></form>
+      <h1 id="exit-message">There's no exit!</h1>
+      <form method="dialog" class="dialog-actions"><button class="primary" type="submit">OK</button></form>
     </div>
   </dialog>
 </body>
