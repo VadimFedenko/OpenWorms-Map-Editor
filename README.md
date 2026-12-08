@@ -16,7 +16,7 @@ Open [the local editor](http://127.0.0.1:8765/). On Windows, **Start Map Editor.
 Enter the path to the folder containing `DATA/Level` and `User`, then click **Connect**. The local editor suggests the parent folder when installed inside Worms Armageddon. It lists only the library folder you open, loads a page at a time, and reads map files and theme archives on demand.
 Right-click the map name dropdown or press Ctrl+Shift+O to change the game folder.
 
-On a hosted copy, desktop Chrome and Edge can connect through their direct folder picker and request write access to SavedLevels. If the browser blocks direct folder access, use the local launcher to connect by path. **Continue without a folder** enables raw silhouette previews and individual file imports. Existing colour PNGs retain their embedded pixels.
+On the hosted editor, the direct folder picker can request write access to SavedLevels. In browsers with read-only folder selection, choose the Worms Armageddon folder or just its `DATA/Level` folder for textures. The files are read locally during the session, and **Save** downloads the map. **Continue without a folder** enables silhouette previews and individual file imports. Existing colour PNGs retain their embedded pixels.
 
 ## Edit maps
 
