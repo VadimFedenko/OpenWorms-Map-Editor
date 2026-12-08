@@ -722,7 +722,7 @@ async function chooseFolder() {
   } catch (error) {
     if (error.name === "AbortError") return;
     if (error.name === "SecurityError") {
-      folderError("This browser blocks folder access here. Open the editor in a regular browser tab or run Start Map Editor.cmd to connect by path.");
+      folderError("Local folder access is blocked in this browser tab.");
     } else folderError(error.message);
   }
 }
@@ -745,7 +745,7 @@ async function startInstallation() {
     }
   } else if (!window.showDirectoryPicker) {
     $("pick-install").hidden = true;
-    $("folder-description").textContent = "Run Start Map Editor.cmd to connect by path, or open this site in a desktop browser that supports direct folder access.";
+    $("folder-description").textContent = "Your browser doesn’t support local folder access.";
   }
   if (!folderServer?.localFolders) {
     try {
