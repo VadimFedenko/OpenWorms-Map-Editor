@@ -35,6 +35,7 @@ let shownPlacement;
 const placementJobs = new WeakMap();
 let styleRevision = 0;
 let loadRevision = 0;
+let lastLoadedTemplateIndex = 0;
 let objectHistory = [];
 const templateHistory = Array.from({ length: 8 }, () => []);
 const undo = [];
@@ -504,7 +505,6 @@ function makeTemplate(info) {
 }
 
 function batch(seed, { initial = false, apply = false } = {}) {
-  const selected = initial ? 0 : library.selectedTemplate;
   const base = seed ?? randomSeed();
   const detail = complexity();
   let running = base;
@@ -518,8 +518,8 @@ function batch(seed, { initial = false, apply = false } = {}) {
       templateHistory[index].push(template);
       if (templateHistory[index].length > 12) templateHistory[index].shift();
     }
-    library.setTemplates(variants, selected);
-    if ((initial && !level) || apply) applyTemplate(selected, initial);
+    library.setTemplates(variants, null);
+    if ((initial && !level) || apply) applyTemplate(lastLoadedTemplateIndex, { initial, highlight: initial });
     if (!initial) status("Eight new templates generated.");
   } catch (error) {
     status(error.message, true);
@@ -547,11 +547,12 @@ function regenerateTemplate(index, back) {
   }
 }
 
-function applyTemplate(index, initial = false) {
+function applyTemplate(index, { initial = false, highlight = true } = {}) {
   const template = library.templates[index];
   if (!template) return;
   loadRevision++;
-  library.selectedTemplate = index;
+  lastLoadedTemplateIndex = index;
+  library.selectedTemplate = highlight ? index : null;
   library.setSelection(null);
   const { info } = template;
   const item = levelData({ width: classicWidth, height: classicHeight, kind: "lev", holes: classicHoles,

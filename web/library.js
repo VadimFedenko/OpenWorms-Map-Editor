@@ -30,7 +30,7 @@ export class Library {
     Object.assign(this, { load, loadEntry, regenerate, apply, status });
     this.tab = "templates";
     this.templates = [];
-    this.selectedTemplate = 0;
+    this.selectedTemplate = null;
     this.selected = null;
     this.paths = {};
     this.cursors = {};
