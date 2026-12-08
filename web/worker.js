@@ -6,8 +6,7 @@ const modules = [
     .map(name => `map_converter/${name}.py`),
 ];
 
-async function initialize() {
-  const bundled = new URL("runtime/", self.location.href).href;
+async function initialize(bundled) {
   const manifest = await fetch(bundled + "local.txt").catch(() => null);
   const indexURL = manifest?.ok && (await manifest.text()).trim() === "0.27.7"
     ? bundled : "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
@@ -25,9 +24,9 @@ async function initialize() {
 }
 
 let runtime;
-self.onmessage = async ({ data: { id, request } }) => {
+self.onmessage = async ({ data: { id, request, runtimeURL } }) => {
   try {
-    runtime ??= initialize().catch(error => {
+    runtime ??= initialize(runtimeURL ?? new URL("runtime/", self.location.href).href).catch(error => {
       runtime = undefined;
       throw error;
     });

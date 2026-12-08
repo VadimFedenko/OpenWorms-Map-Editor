@@ -639,8 +639,7 @@ async function attach(connected) {
   status("");
   if ($("installation-dialog").open) $("installation-dialog").close();
   if (connected.root.handle) storedFolder(connected.root.handle).catch(() => {});
-  if (connected.path) localStorage.setItem("openworms-installation-path", connected.path);
-  localStorage.setItem("openworms-folder-choice", "connected");
+  if (connected.path) installationPath(connected.path);
   await library.attach(connected);
   updateStyle();
   updatePreview();
@@ -656,7 +655,7 @@ function disconnect() {
   for (const url of swatchCache.values()) URL.revokeObjectURL(url);
   swatchCache.clear();
   if ($("installation-dialog").open) $("installation-dialog").close();
-  localStorage.setItem("openworms-folder-choice", "silhouette");
+  installationPath(null);
   $("name-menu").title = "Browse saved maps. Right-click to connect a game folder.";
   library.attach(null);
   updateStyle();
@@ -674,6 +673,21 @@ function disconnect() {
 }
 
 let folderServer;
+
+function installationPath(path) {
+  const key = "openworms-installation-path";
+  try {
+    if (path === undefined) {
+      return localStorage.getItem("openworms-folder-choice") === "silhouette" ? null : localStorage.getItem(key);
+    }
+    localStorage.removeItem("openworms-folder-choice");
+    if (path === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, path);
+  } catch {
+    // Connecting a folder still works when browser storage is unavailable.
+  }
+  return null;
+}
 
 function folderError(message) {
   $("folder-error").textContent = message;
@@ -714,14 +728,13 @@ async function chooseFolder() {
 
 async function startInstallation() {
   folderServer = await nativeServer;
-  const choice = localStorage.getItem("openworms-folder-choice");
   if (folderServer?.localFolders) {
-    const previousPath = localStorage.getItem("openworms-installation-path");
+    const previousPath = installationPath();
     $("folder-path-row").hidden = false;
     $("folder-path").value = previousPath || folderServer.installationPath || "";
     $("pick-install").textContent = "Connect";
     $("folder-description").textContent = "Enter the installation path. The local editor reads game files as you open them.";
-    if (choice === "connected" && previousPath) {
+    if (previousPath) {
       try {
         await attach(await connectPath(previousPath));
         return;
@@ -732,10 +745,6 @@ async function startInstallation() {
   } else if (!window.showDirectoryPicker) {
     $("pick-install").hidden = true;
     $("folder-description").textContent = "Run Start Map Editor.cmd to connect by path, or open this site in a desktop browser that supports direct folder access.";
-  }
-  if (choice === "silhouette") {
-    disconnect();
-    return;
   }
   if (!folderServer?.localFolders) {
     try {

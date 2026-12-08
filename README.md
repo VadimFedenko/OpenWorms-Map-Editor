@@ -64,7 +64,7 @@ PNG placement previews draw the girder from the connected game's terrain archive
 
 ## Host the static editor
 
-Run `python build.py` and serve the contents of `dist/` over HTTP. Static hosting runs the Python engine in a WebAssembly worker with Pyodide 0.27.7, NumPy and Pillow. The first visit fetches the runtime from the Pyodide CDN. To include a local distribution, pass `python build.py --runtime <directory>` with the core runtime, lock file and the NumPy and Pillow wheels for that version. [Pyodide distribution files](https://pyodide.org/en/0.27.7/usage/downloading-and-deploying.html)
+Run `python build.py` and serve the contents of `dist/` over HTTP. Static hosting runs the Python engine in a WebAssembly worker with Pyodide 0.27.7, NumPy and Pillow. The GitHub Pages workflow bundles the runtime with the site. To bundle it for another host, pass `python build.py --runtime <directory>` with the core runtime, lock file and the NumPy and Pillow wheels for that version. A build without a bundled runtime uses the Pyodide CDN. [Pyodide distribution files](https://pyodide.org/en/0.27.7/usage/downloading-and-deploying.html)
 
 To publish this project on GitHub Pages, add the project to a repository with a `main` branch and set **Settings → Pages → Source** to **GitHub Actions**. The included workflow builds only the browser site into the Pages artifact. Your local game archives, saves and replays are read on your device. [GitHub Pages workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
 

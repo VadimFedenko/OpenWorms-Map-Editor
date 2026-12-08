@@ -16,7 +16,18 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v6
-      - run: python3 build.py
+      - name: Bundle the Pyodide runtime
+        run: |
+          runtime="$RUNNER_TEMP/pyodide"
+          mkdir -p "$runtime"
+          while read -r checksum file; do
+            curl --fail --silent --show-error --location --retry 3 \
+              "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/$file" --output "$runtime/$file"
+          done < .github/pyodide-0.27.7.sha256
+          (cd "$runtime" && sha256sum --check "$GITHUB_WORKSPACE/.github/pyodide-0.27.7.sha256")
+          curl --fail --silent --show-error --location --retry 3 \
+            https://raw.githubusercontent.com/pyodide/pyodide/0.27.7/LICENSE --output "$runtime/LICENSE"
+          python3 build.py --runtime "$runtime"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

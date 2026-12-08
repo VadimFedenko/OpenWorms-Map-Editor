@@ -48,7 +48,7 @@ export async function fileData(file, thumbnail = false) {
 
 const engineEndpoint = new URL("__editor", location.href);
 export const nativeServer = /^(127\.0\.0\.1|localhost)$/.test(location.hostname)
-  ? fetch(engineEndpoint, { cache: "no-store" }).then(async response => {
+  ? fetch(engineEndpoint, { cache: "no-store", signal: AbortSignal.timeout(3000) }).then(async response => {
     if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return null;
     const server = await response.json();
     return server.native === true ? server : null;
@@ -88,7 +88,8 @@ export async function engine(request) {
   return new Promise((resolve, reject) => {
     const id = ++nextID;
     waiting.set(id, { resolve, reject });
-    worker.postMessage({ id, request });
+    const runtimeURL = new URL("runtime/", location.href).href;
+    worker.postMessage({ id, request, runtimeURL });
   });
 }
 
