@@ -1,6 +1,6 @@
 # OpenWorms Map Editor
 
-A browser-based map editor and cross-platform CLI converter for **Worms Armageddon**, powered by an open-source, clean-room engine on Python.
+A browser-based map editor and cross-platform CLI converter for **Worms Armageddon**, powered by an open-source Python engine.
 
 ![OpenWorms Map Editor](demo.gif)
 
@@ -55,12 +55,12 @@ Default PNG exports are indexed (transparent index `0`, up to 112 terrain colour
 - `--force` — overwrite existing output files
 
 <details>
-<summary><strong>Format details, catalogs & testing</strong></summary>
+<summary><strong>Format details & testing</strong></summary>
 
-- **BIT / LEV / PNG specifics:** `.bit` stores a 1920 × 696 mask and encodes cavern ceilings in W:A's top 8 rows. `.lev` stores a classic generator state (a mask can be saved back as `.lev` when regenerating that state reproduces the same outline; seeded geometry uses the RopeReplay generator). `.png` supports arbitrary dimensions, preserves existing pixels, stores cavern/hole/seed settings in `waLV`, and can embed its original classic map in a private chunk while unchanged.
-- **Placement holes:** PNG maps without `waLV` default to 0 holes, and palettes with more than 96 terrain colours disable Holes. Placement hole previews are non-destructive and use the connected game's girder art (or a fallback marker). In online games, targets above 18 require W:A 3.6.28.0+, and targets above 255 require 3.7.0.0+.
-- **Catalogs:** **TUS** loads directly via its public endpoints (falling back to a manual link if browser verification is triggered). **WMDB** omits CORS headers, so direct import works through the local server; on static hosts, use **Open catalog** to download and import manually.
-- **Static hosting:** The GitHub Pages workflow bundles Pyodide 0.27.7, NumPy, and Pillow to run the terrain engine in a WebAssembly worker.
+- **Two reverse-engineering firsts.** This is the first public decoder of W:A's compressed `.bit` map data that runs without LEADTOOLS, and the first public reimplementation of the exact terrain generator behind W:A's `.lev` maps.
+- **BIT / LEV / PNG specifics.** `.bit` stores a 1920 × 696 monochrome mask, including W:A's eight-row cavern ceiling convention. `.lev` stores 40 bytes of generator settings and can be saved when those settings reproduce the outline exactly. `.png` stores the map pixels at variable dimensions, carries W:A settings in `waLV`, and can retain the original classic map for a round trip. [BIT compression](docs/map-formats.md#bit-compressed-monochrome-maps) · [LEV generation algorithm](docs/map-formats.md#lev-procedural-maps) · [PNG metadata and round trips](docs/map-formats.md#png-colour-maps)
+- **Placement holes:** PNG maps without map settings default to 0 holes, and palettes with more than 96 terrain colours disable Holes. Placement hole previews are non-destructive and use the connected game's girder art (or a fallback marker). In online games, targets above 18 require W:A 3.6.28.0+, and targets above 255 require 3.7.0.0+.
+- The GitHub Pages workflow bundles Pyodide 0.27.7, NumPy, and Pillow to run the terrain engine in a WebAssembly worker.
 - **Verification & limits:** Tested against W:A's Tools, Urban, and Farm export matrix across all 8 silhouettes, both seed series, bridges, objects, and fallback holes. Legacy thinning writes W:A's signed texture version with an approximate fringe preview ([format reference](https://worms2d.info/index.php?oldid=35453)). Inputs are bounded to 32 MB and 32M pixels.
 - **Run tests:** `python -B -m unittest discover -s tests` (game installation fixtures are optional).
 
